@@ -1,9 +1,0 @@
-==============================================================================
- LOADED MODEL FOLDERS  (start mode contact, gripper closed)
-==============================================================================
-  vel_only                     PhyPush  /home/psxkf4/phypush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_mjx_imp10_pads_contact__noisy/vel_only/20261209_014544_pinn_pcri-L1_p5c10.0_contact_vn1334u
-                                 weights best_model.pth
-  vel_only_diffusion           ProPPush /home/psxkf4/phypush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_mjx_imp10_pads_contact__noisy/vel_only/20261209_114018_card_T1000_vn1334u
-                                 weights ckpt.pth
-                                 PhyPush /home/psxkf4/phypush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_mjx_imp10_pads_contact__noisy/vel_only/20261209_014544_pinn_pcri-L1_p5c10.0_contact_vn1334u  (best_model.pth)
-==============================================================================

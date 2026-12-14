@@ -4,6 +4,7 @@ import numpy as np
 
 hostname_vincent = '172.22.2.3'
 hostname_bob = '172.22.2.4'
+hostname_zaphod = '172.22.2.30'
 
 USER_NAME = 'cobotmakerspace'
 PASSWORD = 'cobotmakerspace'
@@ -32,8 +33,9 @@ PUSHSET_POSE = PUSHSET_POSE_V1
 USE_IK = 1
 NUM_ACTION = 1
 
-HOSTNAME = hostname_vincent
+# HOSTNAME = hostname_vincent
 # HOSTNAME = hostname_bob
+HOSTNAME = hostname_zaphod
 
 
 # cube, tincan, placon
@@ -167,8 +169,8 @@ CONTACT_RETREAT_DELAY = 0.0      # s, wait after the push before backing off
 #                       speed ALONG the push is never corrected, it is the measured signal
 # All False = the push as before 2026-12-10.
 PUSH_LEVEL = True
-PUSH_HOLD_ORIENTATION = True
-PUSH_HOLD_LINE = True
+PUSH_HOLD_ORIENTATION = False
+PUSH_HOLD_LINE = False
 PUSH_K_ROT = 5.0           # 1/s  (15 made the hand oscillate, period ~0.55 s; keep <= 5)
 PUSH_W_MAX = 0.3           # rad/s
 PUSH_K_LINE = 5.0          # 1/s  (same)
@@ -237,4 +239,26 @@ SIM_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim_geom_che
 # uses -1 for its sim_channels.csv; plot_push_geometry.py shows which is right
 # for a given sim CSV: the arms overlap only with the right sign.)
 SIM_ANGLE_SIGN = 1.0
-SIM_ANGLE_OFFSET_DEG = 0.0
+SIM_ANGLE_OFFSET_DEG = 0.0# Push command and joint gains (2026-12-14; the sim defaults, see the project doc
+# claude/FINDINGS_push_drift_sim.md).
+# PUSH_TARGET_PATH  "line":  the joint path is planned before the push so that the joint TARGET
+#                            keeps the EE on the straight levelled line at V_PUSH_SPEED with the
+#                            start orientation (panda_py.fk, checked against libfranka's Jacobian
+#                            at the start); each tick sends (q_plan[k] - q_d) / DT
+#                   "twist": pinv(J) v every tick (before 2026-12-14; the target bends a little)
+# CTRL_STIFFNESS / CTRL_DAMPING: controllers.IntegratedVelocity gains (tau = K (q_d - q) - D dq).
+#   eqT (default): equal D/K = 0.083 s per joint -> the hand stays much closer to the line.
+#   panda-py defaults (before): K 600 600 600 600 250 150 50, D 50 50 50 20 20 20 10.
+# Models must be trained on sim data with the same setting (CSV names with _line ... _eqT).
+# NOTE: the sim now pushes at the cube's centre-of-mass height (table top + OBJ_SIZE / 2).
+#   FIXED_Z must be that height in the robot base frame for the real push to match; measure it.
+PUSH_TARGET_PATH = "line"
+CTRL_STIFFNESS = [600.0, 600.0, 600.0, 600.0, 250.0, 240.0, 120.0]
+CTRL_DAMPING = [50.0, 50.0, 50.0, 50.0, 20.83, 20.0, 10.0]
+
+# 	joint 1	 2	3	4	5	6	7
+# stiffness now	600	600	600	600	250	150	50
+# damping now	50	50	50	20	20	20	10
+# lag time D/K now [s]	0.083	0.083	0.083	0.033	0.080	0.133	0.200
+# stiffness, sim (eqT)	600	600	600	600	250	240	120
+# damping, sim (eqT)	50	50	50	50	20.83	20	10

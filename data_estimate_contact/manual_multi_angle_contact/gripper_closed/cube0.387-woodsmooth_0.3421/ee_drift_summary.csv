@@ -1,2 +1,0 @@
-trial,base,gripper_closed,push_angle_deg,steps,start_x,start_y,start_z,travel_along_mm,up_end_mm,up_max_mm,up_min_mm,up_window_end_mm,lateral_end_mm,lateral_maxabs_mm,rot_end_deg,rot_max_deg,pitch_start_deg,pitch_end_deg,up_per_100mm_along,v_up_window_mean_mm_s
-1,trial1_20261210-180134,1,-54.0,100,0.34204,-0.05941,0.08733,80.02,-0.175,1.264,-0.424,0.601,0.225,4.197,0.156,1.515,-0.069,-0.191,-0.218,1.17

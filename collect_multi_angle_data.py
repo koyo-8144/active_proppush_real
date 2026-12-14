@@ -53,6 +53,21 @@ except ImportError:            # consts.py from before 2026-12-10: the push as b
     PUSH_LEVEL = PUSH_HOLD_ORIENTATION = PUSH_HOLD_LINE = False
     PUSH_K_ROT, PUSH_W_MAX, PUSH_K_LINE, PUSH_V_CORR_MAX = 5.0, 0.3, 5.0, 0.02
 
+try:
+    from .consts import PUSH_TARGET_PATH, CTRL_STIFFNESS, CTRL_DAMPING
+except ImportError:            # consts.py from before 2026-12-14: the push as before
+    PUSH_TARGET_PATH = "twist"
+    CTRL_STIFFNESS = [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
+    CTRL_DAMPING = [50.0, 50.0, 50.0, 20.0, 20.0, 20.0, 10.0]
+if PUSH_TARGET_PATH not in ("line", "twist"):
+    raise SystemExit(f"consts.PUSH_TARGET_PATH must be 'line' or 'twist', not {PUSH_TARGET_PATH!r}")
+if PUSH_TARGET_PATH == "line" and (PUSH_HOLD_ORIENTATION or PUSH_HOLD_LINE):
+    raise SystemExit("consts.PUSH_TARGET_PATH = 'line' plans the target on the line itself; "
+                     "it does not combine with PUSH_HOLD_ORIENTATION / PUSH_HOLD_LINE")
+CTRL_STIFFNESS = np.asarray(CTRL_STIFFNESS, dtype=float)
+CTRL_DAMPING = np.asarray(CTRL_DAMPING, dtype=float)
+CTRL_LAG_T = CTRL_DAMPING / CTRL_STIFFNESS      # s, steady joint lag = T_i * dq_i
+
 log = logging.getLogger(__name__)
 
 # =============================================================================
@@ -201,6 +216,14 @@ def _print_action_plan():
              f"push {PUSH_VELOCITY_DURATION:g} s, window from step {CONTACT_WINDOW_OFFSET}, "
              f"then back off {CONTACT_RETREAT * 1e3:.0f} mm)"
              if START_MODE == "contact" else ""))
+    print(f"Push command: {PUSH_TARGET_PATH} ("
+          + ("joint path planned on the straight line" if PUSH_TARGET_PATH == "line"
+             else "pinv(J) v every tick") + "), IntegratedVelocity stiffness "
+          + " ".join(f"{v:g}" for v in CTRL_STIFFNESS) + ", damping "
+          + " ".join(f"{v:g}" for v in CTRL_DAMPING) + " (lag D/K "
+          + " ".join(f"{v:.3f}" for v in CTRL_LAG_T) + " s)")
+    print(f"Push height FIXED_Z {FIXED_Z:.4f} m (the sim pushes at the cube's centre-of-mass "
+          f"height: make FIXED_Z the cube centre in the base frame)")
     print(f"Gripper state(s) per angle: {GRIPPER_MODE} "
           f"({', '.join('closed' if g else 'opened' for g in GRIPPER_STATES)})")
     if USE_MANUAL_ACTIONS:
@@ -404,6 +427,41 @@ def set_gripper(gripper, closed, open_width):
                   f"(target {open_width:.4f} m)")
 
 
+def make_controller():
+    """controllers.IntegratedVelocity with consts.CTRL_STIFFNESS / CTRL_DAMPING
+    (tau = K (q_d - q) - D dq; panda-py src/controllers/integrated_velocity.cpp)."""
+    return controllers.IntegratedVelocity(stiffness=CTRL_STIFFNESS, damping=CTRL_DAMPING)
+
+
+def run_plan_phase(panda, model, plan, duration, on_step=None):
+    """The push along a planned joint path (PUSH_TARGET_PATH = "line"). Every tick k sends
+    dq = (plan.q[k] - q_d) / DT, q_d = the controller's integrated target (get_qd), so q_d
+    reaches plan.q[k] by the next tick and a late tick does not add up. The measured state
+    is not used for the command (only logged). Returns the worst per-tick compute time."""
+    ctrl = make_controller()
+    panda.start_controller(ctrl)
+    if on_step is not None and hasattr(on_step, "ctrl"):
+        on_step.ctrl = ctrl
+    worst = 0.0
+    k = 0
+    try:
+        with panda.create_context(frequency=1 / DT) as ctx:
+            t_start = time.monotonic()
+            while ctx.ok() and time.monotonic() - t_start <= duration:
+                t_tick = time.monotonic()
+                state = panda.get_state()
+                J = jacobian(model, state)
+                qd = np.asarray(ctrl.get_qd(), dtype=float).ravel()
+                ctrl.set_control((plan.q_at(k) - qd) / DT)
+                if on_step is not None:
+                    on_step(state, J)
+                worst = max(worst, time.monotonic() - t_tick)
+                k += 1
+    finally:
+        panda.stop_controller()
+    return worst
+
+
 def run_velocity_phase(panda, model, twist_world, duration, on_step=None, twist_fn=None):
     """Cartesian velocity control along a fixed world twist for `duration` s, or along
     twist_fn(state) (a 6-vector, recomputed every tick) when given.
@@ -414,8 +472,10 @@ def run_velocity_phase(panda, model, twist_world, duration, on_step=None, twist_
 
     Returns the worst per-tick compute time in seconds.
     """
-    ctrl = controllers.IntegratedVelocity()
+    ctrl = make_controller()
     panda.start_controller(ctrl)
+    if on_step is not None and hasattr(on_step, "ctrl"):
+        on_step.ctrl = ctrl                  # the logger reads the joint target q_d
     worst = 0.0
     try:
         with panda.create_context(frequency=1 / DT) as ctx:
@@ -470,6 +530,8 @@ class PushRecord:
     lam: list = field(default_factory=list)
     q: list = field(default_factory=list)        # (7,)
     T: list = field(default_factory=list)        # (4, 4) EE pose O_T_EE, base frame
+    qd: list = field(default_factory=list)       # (7,) controller joint target q_d (get_qd)
+    dq: list = field(default_factory=list)       # (7,) measured joint speed
 
     def __len__(self):
         return len(self.vel)
@@ -499,6 +561,7 @@ class PushLogger:
         self.rec = PushRecord()
         self._buf = deque(maxlen=SMOOTHING_WINDOW)
         self._prev = None
+        self.ctrl = None            # set by run_*_phase: the controller, for get_qd()
 
     def __call__(self, state, J):
         rec = self.rec
@@ -509,6 +572,9 @@ class PushLogger:
         rec.lam.append(lam)
         rec.q.append(np.array(state.q, dtype=float)[:NUM_ARM_JOINTS])
         rec.T.append(ee_pose(self.model, state))
+        rec.qd.append(np.asarray(self.ctrl.get_qd(), dtype=float).ravel()[:NUM_ARM_JOINTS]
+                      if self.ctrl is not None else np.full(NUM_ARM_JOINTS, np.nan))
+        rec.dq.append(np.array(state.dq, dtype=float)[:NUM_ARM_JOINTS])
 
         twist = J @ np.asarray(state.dq)
         local = np.concatenate([self.R.T @ twist[0:3], self.R.T @ twist[3:6]])
@@ -584,6 +650,89 @@ class PushTwist:
                 ang = _clip_norm(PUSH_K_ROT * rotvec(self.R0 @ T[0:3, 0:3].T), PUSH_W_MAX)
                 self.max_w = max(self.max_w, float(np.linalg.norm(ang)))
         return np.concatenate([lin, ang])
+
+
+class LinePlan:
+    """Joint path for PUSH_TARGET_PATH = "line" (the sim's --target-path line,
+    phypush_mujoco.PushSim.plan_line). Step k puts the EE point at
+    p0 + along * speed * (k + 1) * DT with the start orientation R0, along = the levelled push
+    direction; Newton steps q += pinv(J(q)) [position error; rotation error] from the previous
+    solution, so the redundant joint moves as little as pinv allows.
+
+    Kinematics: panda_py.fk(q) (pose in the base frame) times a constant tool transform C,
+    C = fk(q0)^-1 O_T_EE(q0), so the planned point is libfranka's kEndEffector at q0 exactly.
+    Safety check before any motion: the Jacobian of fk(q) C at q0 must match libfranka's
+    zero_jacobian(kEndEffector) (it would not if fk's kinematic model differs from the robot).
+    """
+
+    JAC_TOL = 2e-3          # max |difference| allowed between the two Jacobians at q0
+    H = 1e-6                # rad, finite-difference step
+
+    def __init__(self, model, state, along, speed, n_steps, tol=1e-9, iters=30):
+        if not hasattr(panda_py, "fk"):
+            raise RuntimeError("panda_py.fk not available: set consts.PUSH_TARGET_PATH = 'twist'")
+        q0 = np.array(state.q, dtype=float)[:NUM_ARM_JOINTS]
+        T0 = ee_pose(model, state)
+        self.C = np.linalg.inv(self._fk(q0)) @ T0
+        self.p0, self.R0 = T0[0:3, 3].copy(), T0[0:3, 0:3].copy()
+        al = np.array([along[0], along[1], 0.0])
+        self.along = al / (np.linalg.norm(al) + 1e-12)
+        J_fk = self.jac(q0)
+        J_lf = jacobian(model, state)
+        self.jac_err = float(np.abs(J_fk - J_lf).max())
+        if self.jac_err > self.JAC_TOL:
+            raise RuntimeError(
+                f"line plan: panda_py.fk Jacobian differs from libfranka's by {self.jac_err:.2e} "
+                f"(> {self.JAC_TOL:g}); fk's kinematics do not match this robot. "
+                "Set consts.PUSH_TARGET_PATH = 'twist'.")
+        q = q0.copy()
+        self.q = np.zeros((n_steps, NUM_ARM_JOINTS))
+        self.err = 0.0
+        for k in range(n_steps):
+            x_des = self.p0 + self.along * speed * (k + 1) * DT
+            e_max = np.inf
+            for _ in range(iters):
+                T = self.pose(q)
+                e = np.concatenate([x_des - T[0:3, 3], self._rv(self.R0 @ T[0:3, 0:3].T)])
+                e_max = float(np.abs(e).max())
+                if e_max < tol:
+                    break
+                q = q + np.linalg.pinv(self.jac(q)) @ e
+            self.err = max(self.err, e_max)
+            self.q[k] = q
+        self.q0 = q0
+
+    @staticmethod
+    def _rv(R):
+        """Rotation vector of R; atan2 form, accurate for tiny angles (arccos is not)."""
+        w = 0.5 * np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+        s_ = float(np.linalg.norm(w))
+        if s_ < 1e-15:
+            return np.zeros(3)
+        ang = np.arctan2(s_, 0.5 * (np.trace(R) - 1.0))
+        return w * (ang / s_)
+
+    @staticmethod
+    def _fk(q):
+        return np.asarray(panda_py.fk(np.asarray(q, dtype=float)), dtype=float).reshape(4, 4)
+
+    def pose(self, q):
+        """EE pose (4x4, base frame) at joint angles q, the kEndEffector point."""
+        return self._fk(q) @ self.C
+
+    def jac(self, q):
+        """6x7 [linear; angular] Jacobian of pose(q), base frame, by central differences."""
+        J = np.zeros((6, NUM_ARM_JOINTS))
+        for i in range(NUM_ARM_JOINTS):
+            dq = np.zeros(NUM_ARM_JOINTS)
+            dq[i] = self.H
+            Tp, Tm = self.pose(q + dq), self.pose(q - dq)
+            J[0:3, i] = (Tp[0:3, 3] - Tm[0:3, 3]) / (2 * self.H)
+            J[3:6, i] = self._rv(Tp[0:3, 0:3] @ Tm[0:3, 0:3].T) / (2 * self.H)
+        return J
+
+    def q_at(self, k):
+        return self.q[min(k, len(self.q) - 1)]
 
 
 def print_initial_state(model, state, u_push, run_checks):
@@ -698,14 +847,28 @@ def run_push_trial(panda, gripper, model, trial, a0, a1, x_dir, action_source,
     logger = PushLogger(model, R_pushset, u_push)
     twist = PushTwist(model, R_pushset[:, 2], V_PUSH_SPEED, T_start[0:3, 3], R_hand,
                       PUSH_HOLD_ORIENTATION, PUSH_HOLD_LINE)
-    worst_tick = run_velocity_phase(
-        panda, model, local_twist_command(R_pushset, V_PUSH_SPEED),
-        PUSH_VELOCITY_DURATION, on_step=logger,
-        twist_fn=twist if (PUSH_HOLD_ORIENTATION or PUSH_HOLD_LINE) else None)
+    plan = None
+    if PUSH_TARGET_PATH == "line":
+        # planned before the controller starts; raises (no motion) if fk does not match
+        n_plan = int(round(PUSH_VELOCITY_DURATION / DT)) + 10
+        plan = LinePlan(model, panda.get_state(), u_push, V_PUSH_SPEED, n_plan)
+        print(f"  line plan: {n_plan} steps, fk/libfranka Jacobian difference "
+              f"{plan.jac_err:.1e}, plan error {plan.err:.1e}")
+        worst_tick = run_plan_phase(panda, model, plan, PUSH_VELOCITY_DURATION, on_step=logger)
+    else:
+        worst_tick = run_velocity_phase(
+            panda, model, local_twist_command(R_pushset, V_PUSH_SPEED),
+            PUSH_VELOCITY_DURATION, on_step=logger,
+            twist_fn=twist if (PUSH_HOLD_ORIENTATION or PUSH_HOLD_LINE) else None)
     if PUSH_HOLD_ORIENTATION or PUSH_HOLD_LINE:
         print(f"  corrections used: max sideways/vertical {1e3 * twist.max_v_corr:.1f} mm/s, "
               f"max angular {np.degrees(twist.max_w):.2f} deg/s")
-    push_meta = {"PUSH_LEVEL": int(PUSH_LEVEL),
+    push_meta = {"PUSH_TARGET_PATH": PUSH_TARGET_PATH,
+                 "CTRL_STIFFNESS": " ".join(f"{v:g}" for v in CTRL_STIFFNESS),
+                 "CTRL_DAMPING": " ".join(f"{v:g}" for v in CTRL_DAMPING),
+                 "PLAN_JAC_ERR": "" if plan is None else f"{plan.jac_err:.3e}",
+                 "PLAN_ERR": "" if plan is None else f"{plan.err:.3e}",
+                 "PUSH_LEVEL": int(PUSH_LEVEL),
                  "PUSH_HOLD_ORIENTATION": int(PUSH_HOLD_ORIENTATION),
                  "PUSH_HOLD_LINE": int(PUSH_HOLD_LINE),
                  "PUSH_K_ROT": PUSH_K_ROT, "PUSH_W_MAX": PUSH_W_MAX,
@@ -732,7 +895,8 @@ def run_push_trial(panda, gripper, model, trial, a0, a1, x_dir, action_source,
     result = process_and_save_data(logger.rec, run_id=trial, action_0=a0, action_1=a1,
                                    x_dir=x_dir, action_source=action_source,
                                    save_dir=save_dir, gripper_closed=gripper_closed,
-                                   touch={**(touch or {}), **push_meta}, R_push=R_pushset)
+                                   touch={**(touch or {}), **push_meta}, R_push=R_pushset,
+                                   pose_fn=None if plan is None else plan.pose)
     if result and on_saved is not None:
         try:
             on_saved(result)
@@ -791,7 +955,7 @@ def _write_csv(path, header, rows):
 
 def process_and_save_data(rec, run_id, action_0, action_1, x_dir,
                           action_source="random", save_dir=DATA_DIR,
-                          gripper_closed=True, touch=None, R_push=None):
+                          gripper_closed=True, touch=None, R_push=None, pose_fn=None):
     """Find the impact, cut the windows, and save CSVs, metadata and a plot.
 
     Worst manipulability is the MINIMUM over the 60-step inference window (what
@@ -970,7 +1134,7 @@ def process_and_save_data(rec, run_id, action_0, action_1, x_dir,
     # --- EE trajectory log (where the hand actually went during the push) ---
     try:
         save_ee_trajectory(rec, R_push, pair_dir, csv_dir, vis_dir, base, run_id,
-                           action_0, gripper_closed, inf_s, inf_e)
+                           action_0, gripper_closed, inf_s, inf_e, pose_fn=pose_fn)
     except Exception as exc:                                # noqa: BLE001
         print(f"  [ee traj] not saved: {type(exc).__name__}: {exc}")
 
@@ -1015,8 +1179,50 @@ def _rotvec(R):
     return w / (2.0 * np.sin(ang)) * ang
 
 
+EE_TGT_COLS = ["tgt_d_along_mm", "tgt_d_lateral_mm", "tgt_d_up_mm", "tgt_rot_deg",
+               "lag_along_mm", "lag_lateral_mm", "lag_up_mm"]     # as the sim's ee_traj CSV
+
+
+def _target_pose_fn(rec, pose_fn):
+    """EE pose at the joint target q_d: the line plan's pose(), else panda_py.fk times the
+    tool transform fixed at step 0 (fk(q0)^-1 O_T_EE(q0)). None if not possible."""
+    if pose_fn is not None:
+        return pose_fn
+    if not hasattr(panda_py, "fk") or not rec.q:
+        return None
+    fk = lambda q: np.asarray(panda_py.fk(np.asarray(q, float)), float).reshape(4, 4)  # noqa
+    C = np.linalg.inv(fk(rec.q[0])) @ np.asarray(rec.T[0], float)
+    return lambda q: fk(q) @ C
+
+
+def save_joint_lag(rec, csv_dir, base, inf_s, inf_e):
+    """Per step and joint: the target q_d (get_qd), the measured q and dq, the lag
+    e = q_d - q and the law's steady prediction (D/K) dq. Fits T_fit = sum(e dq) / sum(dq^2)
+    per joint over the window and returns {j: (T_fit, D/K)}."""
+    qd, q, dq = (np.asarray(x, float) for x in (rec.qd, rec.q, rec.dq))
+    if not np.isfinite(qd).all():
+        return None
+    e = qd - q
+    n = len(q)
+    cols = ["step", "in_window"] + [f"{c}_j{j + 1}" for c in ("q", "qd", "dq", "lag", "pred_lag")
+                                    for j in range(NUM_ARM_JOINTS)]
+    _write_csv(os.path.join(csv_dir, f"{base}_joint_lag.csv"), cols, (
+        [k, int(inf_s <= k < inf_e)] + [f"{v:.6f}" for v in
+                                        (*q[k], *qd[k], *dq[k], *e[k], *(CTRL_LAG_T * dq[k]))]
+        for k in range(n)))
+    win = slice(inf_s, inf_e)
+    out = {}
+    for j in range(NUM_ARM_JOINTS):
+        den = float((dq[win, j] ** 2).sum())
+        out[j + 1] = ((float((e[win, j] * dq[win, j]).sum()) / den) if den > 1e-12 else float("nan"),
+                      float(CTRL_LAG_T[j]))
+    print("  [lag] joint lag time over the window, measured T_fit (law D/K): "
+          + "  ".join(f"j{j} {a:.3f} ({b:.3f})" for j, (a, b) in out.items()) + " s")
+    return out
+
+
 def save_ee_trajectory(rec, R_push, pair_dir, csv_dir, vis_dir, base, run_id, action_0,
-                       gripper_closed, inf_s, inf_e):
+                       gripper_closed, inf_s, inf_e, pose_fn=None):
     """Per control step of the push: the EE position and orientation (libfranka O_T_EE,
     measured), split into along the push / sideways / up, relative to the push start.
 
@@ -1044,14 +1250,37 @@ def save_ee_trajectory(rec, R_push, pair_dir, csv_dir, vis_dir, base, run_id, ac
     v = np.gradient(p, DT, axis=0) if n > 1 else np.zeros_like(p)
     t = np.arange(n) * DT
 
+    # the joint TARGET's EE path (where the controller tells the hand to be) and the lag
+    tgt = None
+    try:
+        tfn = _target_pose_fn(rec, pose_fn)
+        qd_arr = np.asarray(rec.qd, float)
+        if tfn is not None and len(qd_arr) == n and np.isfinite(qd_arr).all():
+            Tt = np.array([tfn(qk) for qk in qd_arr])
+            dt_ = Tt[:, 0:3, 3] - p[0]
+            tgt = dict(al=dt_ @ along, lat=dt_ @ lat, up=dt_ @ up,
+                       rot=np.degrees([np.linalg.norm(_rotvec(R0.T @ Tt[k, 0:3, 0:3]))
+                                       for k in range(n)]))
+    except Exception as exc:                                # noqa: BLE001
+        print(f"  [ee traj] no target path: {type(exc).__name__}: {exc}")
+
     path = os.path.join(csv_dir, f"{base}_ee_traj.csv")
-    _write_csv(path, EE_COLS, (
+    _write_csv(path, EE_COLS + (EE_TGT_COLS if tgt else []), (
         [k, f"{t[k]:.3f}", int(inf_s <= k < inf_e),
          f"{p[k, 0]:.6f}", f"{p[k, 1]:.6f}", f"{p[k, 2]:.6f}",
          f"{1e3 * d_al[k]:.3f}", f"{1e3 * d_lat[k]:.3f}", f"{1e3 * d_up[k]:.3f}",
          f"{rot[k]:.4f}", *(f"{x:.4f}" for x in np.degrees(rv[k])), f"{pitch[k]:.4f}",
          f"{v[k] @ along:.5f}", f"{v[k] @ lat:.5f}", f"{v[k] @ up:.5f}", V_PUSH_SPEED]
+        + ([] if tgt is None else [
+            f"{1e3 * tgt['al'][k]:.3f}", f"{1e3 * tgt['lat'][k]:.3f}", f"{1e3 * tgt['up'][k]:.3f}",
+            f"{tgt['rot'][k]:.4f}", f"{1e3 * (tgt['al'][k] - d_al[k]):.3f}",
+            f"{1e3 * (tgt['lat'][k] - d_lat[k]):.3f}", f"{1e3 * (tgt['up'][k] - d_up[k]):.3f}"])
         for k in range(n)))
+    lagfit = None
+    try:
+        lagfit = save_joint_lag(rec, csv_dir, base, inf_s, inf_e)
+    except Exception as exc:                                # noqa: BLE001
+        print(f"  [lag] not saved: {type(exc).__name__}: {exc}")
 
     win = slice(inf_s, inf_e)
     summ = dict(
@@ -1070,7 +1299,24 @@ def save_ee_trajectory(rec, R_push, pair_dir, csv_dir, vis_dir, base, run_id, ac
         pitch_start_deg=round(float(pitch[0]), 3), pitch_end_deg=round(float(pitch[-1]), 3),
         up_per_100mm_along=round(float(d_up[-1] / d_al[-1] * 100) if abs(d_al[-1]) > 1e-4
                                  else float("nan"), 3),
-        v_up_window_mean_mm_s=round(1e3 * float((v[win] @ up).mean()), 3))
+        v_up_window_mean_mm_s=round(1e3 * float((v[win] @ up).mean()), 3),
+        v_along_window_mean_mm_s=round(1e3 * float((v[win] @ along).mean()), 2),
+        v_along_window_peak_mm_s=round(1e3 * float((v[win] @ along).max()), 2),
+        target_path=PUSH_TARGET_PATH,
+        gains="K " + " ".join(f"{x:g}" for x in CTRL_STIFFNESS)
+              + " / D " + " ".join(f"{x:g}" for x in CTRL_DAMPING))
+    if tgt is not None:
+        summ.update(
+            tgt_lateral_end_mm=round(1e3 * float(tgt["lat"][-1]), 3),
+            tgt_lateral_maxabs_mm=round(1e3 * float(np.abs(tgt["lat"]).max()), 3),
+            tgt_up_end_mm=round(1e3 * float(tgt["up"][-1]), 3),
+            tgt_up_maxabs_mm=round(1e3 * float(np.abs(tgt["up"]).max()), 3),
+            tgt_rot_end_deg=round(float(tgt["rot"][-1]), 3),
+            lag_along_max_mm=round(1e3 * float(np.abs(tgt["al"] - d_al).max()), 3),
+            lag_lateral_maxabs_mm=round(1e3 * float(np.abs(tgt["lat"] - d_lat).max()), 3),
+            lag_up_maxabs_mm=round(1e3 * float(np.abs(tgt["up"] - d_up).max()), 3))
+    if lagfit:
+        summ.update({f"lag_T_fit_j{j}": round(a, 4) for j, (a, _) in lagfit.items()})
     spath = os.path.join(pair_dir, "ee_drift_summary.csv")
     new = not os.path.exists(spath)
     with open(spath, "a", newline="") as f:
@@ -1088,10 +1334,15 @@ def save_ee_trajectory(rec, R_push, pair_dir, csv_dir, vis_dir, base, run_id, ac
     for a in ax:
         a.axvspan(inf_s, inf_e, color="yellow", alpha=0.15, label="60-step window")
         a.grid(alpha=0.3)
-    ax[0].plot(d_al * 1e3, "b-")
+    ax[0].plot(d_al * 1e3, "b-", label="actual")
     ax[0].set_ylabel("along push [mm]")
     ax[1].plot(d_up * 1e3, "r-", label="up")
     ax[1].plot(d_lat * 1e3, "g-", label="sideways")
+    if tgt is not None:
+        ax[0].plot(tgt["al"] * 1e3, "b--", lw=1, label="joint target")
+        ax[0].legend(fontsize=8)
+        ax[1].plot(tgt["up"] * 1e3, "r--", lw=1, label="up, joint target")
+        ax[1].plot(tgt["lat"] * 1e3, "g--", lw=1, label="sideways, joint target")
     ax[1].axhline(0, color="k", lw=0.8)
     ax[1].set_ylabel("drift [mm]")
     ax[1].legend(fontsize=8)

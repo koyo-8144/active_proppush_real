@@ -187,7 +187,7 @@ CONNECTION_WAIT = 2.0
 def _is_connection_error(exc):
     t = str(exc).lower()
     return "libfranka" in t and any(k in t for k in ("udp", "timeout", "network",
-                                                      "connection", "tcp"))
+                                                      "connection", "tcp", "communication_constraints_violation"))
 
 
 def _validate_config():

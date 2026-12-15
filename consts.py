@@ -39,8 +39,8 @@ HOSTNAME = hostname_zaphod
 
 
 # cube, tincan, placon
-OBJ = "cube"
-M_GT = 0.387
+OBJ = "tincan"
+M_GT = 0.346
 # M_GT = 0.0
 # rubber, woodsmooth, woodrough
 SURFACE = "woodsmooth"
@@ -140,7 +140,7 @@ ESTIMATOR_VARIANTS = [
 # The data, the online estimates and the model checkpoints are kept apart per mode.
 START_MODE = "contact"
 
-CONTACT_WAIT = 2.0           # "enter": wait for Enter; a number: wait that many seconds
+CONTACT_WAIT = 1.5           # "enter": wait for Enter; a number: wait that many seconds
 CONTACT_SETTLE = 1.0             # s, still time after Enter (hand away from the object)
 CONTACT_PUSH_DURATION = 1.0      # s, push length (100-step context + margin; sim: 1.0 s)
 # The real logger stores the state read BEFORE each 10 ms command, the simulator the
@@ -220,7 +220,7 @@ SAVE_EACH_LINE = False
 # "both" pushes closed first, then opened, as before.
 # The models follow it too (consts.model_tag): "opened" loads the opened-gripper
 # checkpoints, "both" loads both sets and estimates each push with its own state's models.
-GRIPPER_MODE = "closed"
+GRIPPER_MODE = "both"
 
 # =============================================================================
 # SIM-vs-REAL PUSH GEOMETRY CHECK  (plot_push_geometry.py)

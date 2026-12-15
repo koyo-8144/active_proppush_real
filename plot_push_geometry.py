@@ -145,7 +145,7 @@ def commanded(angle_deg):
 def load_real():
     """[(angle_deg, gripper_closed, q (7,), file)] from the saved metadata."""
     out = []
-    pattern = os.path.join("{root}", "*_multi_angle", "gripper_*", OBJ_SURFACE_PAIR,
+    pattern = os.path.join("{root}", "*_multi_angle*", "gripper_*", OBJ_SURFACE_PAIR,
                            "*_metadata.csv")
     for root in REAL_DIRS:
         for p in sorted(glob.glob(pattern.format(root=root))):

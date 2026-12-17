@@ -1,0 +1,30 @@
+==========================================================================
+ WINS (bolded cells) out of 3 rows, gripper closed
+ excluded angles: none   TOP_NUM: 5   NRMSE_MODE: range
+==========================================================================
+
+  est:
+    method                                 m    mu  F_fric   total
+    vel_only_transformer                   1     0       1       2
+    vel_manip_cond_transformer             0     1       0       1
+    vel_dirmanip_cond_transformer          0     1       1       2
+    vel_manip_seq_transformer              0     0       1       1
+    vel_dirmanip_seq_transformer           1     0       0       1
+    vel_only_diffusion                     0     0       0       0
+    vel_manip_cond_diffusion               0     0       0       0
+    vel_dirmanip_cond_diffusion            0     0       0       0
+    vel_manip_seq_diffusion                0     0       0       0
+    vel_dirmanip_seq_diffusion             1     1       0       2
+
+  nrmse:
+    method                                 m    mu  F_fric   total
+    vel_only_transformer                   0     1       0       1
+    vel_manip_cond_transformer             1     1       1       3
+    vel_dirmanip_cond_transformer          1     0       1       2
+    vel_manip_seq_transformer              0     0       0       0
+    vel_dirmanip_seq_transformer           0     0       0       0
+    vel_only_diffusion                     0     0       0       0
+    vel_manip_cond_diffusion               0     1       1       2
+    vel_dirmanip_cond_diffusion            1     0       0       1
+    vel_manip_seq_diffusion                0     0       0       0
+    vel_dirmanip_seq_diffusion             0     0       0       0

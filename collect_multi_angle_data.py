@@ -37,6 +37,8 @@ import panda_py
 from panda_py import libfranka, controllers
 
 from .consts import HOSTNAME, USER_NAME, PASSWORD, NUM_ACTION
+from .consts import IK_REF
+from . import franka_ik
 from .consts import (FIXED_Z, OBJ_SIZE, OBJ_SURFACE_PAIR, M_GT, MU_GT,
                                OBJ, USE_MANUAL_ACTIONS, GRIPPER_MODE, OBJ_POS, _MAG)
 from .consts import (START_MODE, CONTACT_WAIT, CONTACT_SETTLE,
@@ -347,8 +349,22 @@ def get_pose_from_actions(action_0, action_1, x_dir):
     return pose
 
 
-def solve_ik_robust(target_pose, curr_q):
-    """Closest valid IK solution to curr_q, searching over the q7 redundancy."""
+def solve_ik_robust(target_pose, curr_q, ref=None):
+    """IK solution for target_pose (O_T_EE), as (7, 1), or None.
+
+    ref "ready" (consts.IK_REF default since 2026-12-16): franka_ik.solve, the valid
+        analytic solution closest to the FIXED ready pose, the same rule as the
+        simulation (phypush_warp --ik_solver=panda); the posture no longer depends
+        on where the arm was before.
+    ref "current": the earlier rule, closest to curr_q (kept for the lift over the
+        object, which must stay on the arm's current branch).
+    """
+    ref = IK_REF if ref is None else ref
+    if ref == "ready":
+        q = franka_ik.solve(target_pose, franka_ik.REF_Q)
+        return None if q is None else q.reshape((7, 1))
+    if ref != "current":
+        raise ValueError(f"IK ref must be 'ready' or 'current', not {ref!r}")
     q0 = np.asarray(curr_q, dtype=np.float64)
     candidates = []
 
@@ -370,9 +386,10 @@ def solve_ik_robust(target_pose, curr_q):
 # =============================================================================
 # 4. ROBOT MOTION PRIMITIVES
 # =============================================================================
-def move_to_ik(panda, pose, speed_factor, label):
-    """IK + joint move. Returns False (and does not move) if unreachable."""
-    q = solve_ik_robust(pose, panda.get_state().q)
+def move_to_ik(panda, pose, speed_factor, label, ref=None):
+    """IK + joint move. Returns False (and does not move) if unreachable.
+    ref: see solve_ik_robust (None = consts.IK_REF)."""
+    q = solve_ik_robust(pose, panda.get_state().q, ref)
     if q is None:
         print(f"{label}: pose unreachable.")
         return False
@@ -1623,7 +1640,8 @@ def run_random_poses(save_dir=DATA_DIR, on_saved=None):
                     pose = p.get_pose()
                     if pose[2, 3] < FIXED_Z + dz - 0.01:
                         pose[2, 3] = FIXED_Z + dz   # translation only; rotation untouched
-                        move_to_ik(p, pose, 0.1, f"Lift to +{dz * 100:.0f} cm")
+                        move_to_ik(p, pose, 0.1, f"Lift to +{dz * 100:.0f} cm",
+                                   ref="current")
                     print("Angle sign transition detected. Returning to Neutral...")
                     p.move_to_start()
                 robust(lift_and_return, "lift and return to neutral")

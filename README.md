@@ -139,7 +139,7 @@ PushConfig fields recorded in the settings JSONs. Tested only with stand-in simu
 
 The first EE log showed the hand 1.9 deg tilted up at the push start, the command following that tilt (≈ 2.6 mm
 rise over 80 mm), and the hand twisting ~1.8 deg and veering ~4.7 mm sideways while it took up the load.
-`consts.py`, all on by default:
+`consts.py` (since 2026-12-11: `PUSH_LEVEL` on, both holds OFF, see "Holds off" below):
 - `PUSH_LEVEL`: the push frame's z axis is the HORIZONTAL part of the hand's pointing direction (`level_frame`);
   the command, `v_local_z`, the arm channels' direction and the back-off all use it.
 - `PUSH_HOLD_ORIENTATION`: angular velocity = `PUSH_K_ROT` (5 /s) × rotation from the current to the START
@@ -153,6 +153,19 @@ printed after the push and written to the metadata with the settings and the sta
 (`PUSH_LEVEL`, `PUSH_HOLD_*`, `HAND_PITCH_AT_START_DEG`, `MAX_LINE_CORRECTION_MM_S`, `MAX_ANGULAR_CORRECTION_DEG_S`).
 All three False = the push as before. Pushes recorded with and without the corrections are different
 experiments; compare them only knowingly.
+
+### Holds off (2026-12-11)
+The sim test (`data_collection/compare_push_control.py`, `compare_window_speed.py`, FR3, closed, contact,
+6 angles) ran the training command (no holds) and the same push with the holds:
+- Without holds the sim hand drifts like the real one: ~4.1 mm sideways, ~1.8 mm up, ~1.1 deg at 1 s.
+  About a quarter of the drift comes from the command itself (Jacobian at the measured joints); the rest is
+  the arm lagging behind its joint target.
+- With both holds the drift at 1 s is ~0.2 mm / 0.1 deg, but the early bump stays (max 2.6 mm sideways).
+- Both holds change the window speed along the push by RMS 0.4–4.2 mm/s depending on the angle
+  (−54 deg: 3.2 × the training noise sigma 1.334 mm/s). The models never saw that.
+So `PUSH_HOLD_ORIENTATION = PUSH_HOLD_LINE = False`: the real command = the training command. `PUSH_LEVEL`
+stays on (the sim push axis is level); the set phase is then levelled without holds (same code path).
+Turn the holds on only together with models trained on a `_holdrot_holdline` dataset.
 
 ### Second log (gains 5 /s) and changes
 With the corrections the end drift was gone (up −0.17 mm, sideways +0.13 mm, rotation 0.13 deg, against
@@ -311,3 +324,81 @@ between-push computation is probably not the main cause. Things to check on the 
 cable to the robot rather than a shared switch, no Desk browser streaming over the same
 link, and libfranka's `communication_test` example to measure packet loss.
 
+## Line push and equal-lag gains (2026-12-14; tested on stubs only, NOT yet on the robot)
+
+Why: panda-py's `IntegratedVelocity` is `tau = K (q_d − q) − D dq` (src/controllers/integrated_velocity.cpp).
+Each joint lags its target by (D/K)·dq; the defaults give unequal D/K (0.083 0.083 0.083 0.033 0.080 0.133
+0.200 s), which turns the hand off the push line. Sim: equal D/K removes most of the drift (project doc
+`claude/FINDINGS_push_drift_sim.md`). The sim defaults are now the line target + these gains, so the real
+collector matches them.
+
+`consts.py`:
+- `PUSH_TARGET_PATH = "line"` (default) | `"twist"` (pinv(J) v every tick, as before). `line` does not combine
+  with the holds (startup error).
+- `CTRL_STIFFNESS = 600 600 600 600 250 240 120`, `CTRL_DAMPING = 50 50 50 50 20.83 20 10` (equal D/K = 0.083 s,
+  no damping lowered vs panda-py's defaults; wrist stiffness raised). Used by every `IntegratedVelocity` of the
+  collector (`make_controller`). panda-py defaults: K 600 600 600 600 250 150 50, D 50 50 50 20 20 20 10.
+- FIXED_Z: the sim now pushes at the cube's centre-of-mass height. Set FIXED_Z to the cube centre height in
+  the base frame (measure it). The startup print reminds.
+
+`collect_multi_angle_data.py`:
+- `LinePlan`: before the push, the joint path for the straight levelled line (V_PUSH_SPEED, start orientation),
+  Newton steps on `panda_py.fk(q)` × a tool transform fixed at the start (fk(q0)^-1 O_T_EE(q0)). Safety check
+  BEFORE any motion: the fk Jacobian at q0 must match libfranka's `zero_jacobian(kEndEffector)` within 2e-3,
+  else `RuntimeError` (then set `PUSH_TARGET_PATH = "twist"`). Prints `line plan: ... Jacobian difference ...`.
+- `run_plan_phase`: each tick sends `(q_plan[k] − get_qd()) / DT`, so the integrated target follows the plan
+  and a late tick does not add up.
+- Logging (both modes): `PushRecord.qd` (get_qd) and `.dq`. `csv/<base>_ee_traj.csv` gets the sim's target
+  columns `tgt_d_along_mm tgt_d_lateral_mm tgt_d_up_mm tgt_rot_deg lag_along_mm lag_lateral_mm lag_up_mm`;
+  `csv/<base>_joint_lag.csv` has q, q_d, dq, lag = q_d − q and (D/K)·dq per joint and step; the push prints
+  `[lag] ... T_fit (D/K)` (fitted lag time per joint over the window vs the law); `ee_drift_summary.csv` gets
+  window speed, target-path and lag columns, `lag_T_fit_j1..7`, `target_path`, `gains`.
+- Metadata: `PUSH_TARGET_PATH CTRL_STIFFNESS CTRL_DAMPING PLAN_JAC_ERR PLAN_ERR`.
+
+First real test (low risk): a few pushes at ±54 / ±90 deg, watch and listen for wrist vibration, send the
+`*_ee_traj.csv`, `*_joint_lag.csv` and `ee_drift_summary.csv`. Expected from the sim (FR3, closed, contact):
+target sideways/up ≈ 0; EE sideways ≤ ~2 mm, rotation ≈ 0.2–0.3 deg; T_fit ≈ 0.083 s for joints that move.
+Models: the current checkpoints are from the old command/gains/height; use them only for checks until the new
+sim data (`_line_com_eqT`) is collected and trained.
+
+## Push-set IK = the simulation's rule (`consts.IK_REF`, 2026-12-16)
+
+`solve_ik_robust` now uses `franka_ik.solve` (new file, identical copy on the sim
+computer): panda-py's analytic IK, the valid solution closest to the FIXED ready
+pose. Before: closest to the arm's current q, so the posture depended on the
+previous trial. `consts.IK_REF = "current"` restores the old rule. The lift over the
+object before the angle-sign change keeps the old rule (`ref="current"`), so it
+stays on the arm's current branch. From the ready pose both rules give the same
+posture at all 10 angles of `MANUAL_A0` (checked offline).
+
+```bash
+cd ~/fr3_ws
+python -m active_proppush.check_ik     # no motion: fingerprint, O_T_EE vs panda-py, postures
+```
+- The fingerprint must equal `python franka_ik.py` on the sim computer.
+- `O_T_EE vs franka_ik.ik_pose(q)` must be < 0.5 mm / 0.1 deg; else the Desk
+  end-effector settings differ from the default Franka Hand (and from the sim).
+- First pushes with the new rule: watch the move to the push-set pose (other
+  postures than before are possible); keep the user stop in hand.
+
+## Sim-vs-real arm check (`sysid_real.py`, 2026-12-16)
+
+> Newer path (2026-12-16): `~/fr3_ws/sysid_fr3v2/` (`python -m sysid_fr3v2.collect`)
+> records excitation runs that the sim computer fits with `mujoco.sysid`
+> (`~/mujoco_playground/active_proppush/sysid_fr3v2/`). See `sysid_fr3v2/README.md`.
+
+Measures the real arm so the MuJoCo model can be compared with it (data_collection
+`sysid_sim.py` replays the same tests, `sysid_compare.py` writes the report).
+
+```bash
+cd ~/fr3_ws
+python -m active_proppush.sysid_real --gripper closed     # static + sweep + excite, ~8 min
+python -m active_proppush.sysid_real --test sweep --joints 1 2 --speeds 0.1 0.2   # part only
+```
+- **static:** 7 postures; libfranka M(q), g(q), flange Jacobian, tau_J, tau_ext, Desk m_ee.
+- **sweep:** one joint at a time, ±0.15 rad from the ready pose, 0.05/0.1/0.2/0.4 rad/s,
+  same IntegratedVelocity gains as the pushes; gives dry friction Fc and viscous b per joint.
+- **excite:** all joints, small sines (0.05 rad, ≤0.42 rad/s), 20 s.
+- Output: `active_proppush/data/sysid/<date_time>/{meta,static,sweep,excite}.npz`.
+- Safety: starts from Franka's ready pose; the static test also visits `PUSHSET_Q` (table
+  must be empty). Joint limits in the file are FR3 datasheet values: check them.

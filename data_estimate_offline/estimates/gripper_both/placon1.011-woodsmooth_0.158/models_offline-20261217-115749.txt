@@ -1,0 +1,58 @@
+==============================================================================
+ LOADED MODEL FOLDERS  (start mode contact, gripper closed)
+==============================================================================
+  vel_only                     PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_025230_pinn_pcri-L1_p5c10.0_contact
+                                 weights best_model.pth
+  vel_manip_cond               PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_030725_pinn_pcri-L1_p5c10.0_vel_manip_cond_contact
+                                 weights best_model.pth
+  vel_dirmanip_cond            PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_032252_pinn_pcri-L1_p5c10.0_vel_dirmanip_cond_contact
+                                 weights best_model.pth
+  vel_manip_seq                PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_033817_pinn_pcri-L1_p5c10.0_vel_manip_seq_contact
+                                 weights best_model.pth
+  vel_dirmanip_seq             PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_035332_pinn_pcri-L1_p5c10.0_vel_dirmanip_seq_contact
+                                 weights best_model.pth
+  vel_only_diffusion           ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_062630_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_025230_pinn_pcri-L1_p5c10.0_contact  (best_model.pth)
+  vel_manip_cond_diffusion     ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_063008_card_T1000_concat
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_030725_pinn_pcri-L1_p5c10.0_vel_manip_cond_contact  (best_model.pth)
+  vel_dirmanip_cond_diffusion  ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_063349_card_T1000_concat
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_032252_pinn_pcri-L1_p5c10.0_vel_dirmanip_cond_contact  (best_model.pth)
+  vel_manip_seq_diffusion      ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_063731_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_033817_pinn_pcri-L1_p5c10.0_vel_manip_seq_contact  (best_model.pth)
+  vel_dirmanip_seq_diffusion   ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_064112_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_035332_pinn_pcri-L1_p5c10.0_vel_dirmanip_seq_contact  (best_model.pth)
+==============================================================================
+==============================================================================
+ LOADED MODEL FOLDERS  (start mode contact, gripper opened)
+==============================================================================
+  vel_only                     PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_043919_pinn_pcri-L1_p5c10.0_contact_opened
+                                 weights best_model.pth
+  vel_manip_cond               PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_045423_pinn_pcri-L1_p5c10.0_vel_manip_cond_contact_opened
+                                 weights best_model.pth
+  vel_dirmanip_cond            PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_050951_pinn_pcri-L1_p5c10.0_vel_dirmanip_cond_contact_opened
+                                 weights best_model.pth
+  vel_manip_seq                PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_052519_pinn_pcri-L1_p5c10.0_vel_manip_seq_contact_opened
+                                 weights best_model.pth
+  vel_dirmanip_seq             PhyPush  /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_054036_pinn_pcri-L1_p5c10.0_vel_dirmanip_seq_contact_opened
+                                 weights best_model.pth
+  vel_only_diffusion           ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_065218_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_only/20261217_043919_pinn_pcri-L1_p5c10.0_contact_opened  (best_model.pth)
+  vel_manip_cond_diffusion     ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_065604_card_T1000_concat
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_cond/20261217_045423_pinn_pcri-L1_p5c10.0_vel_manip_cond_contact_opened  (best_model.pth)
+  vel_dirmanip_cond_diffusion  ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_065946_card_T1000_concat
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_cond/20261217_050951_pinn_pcri-L1_p5c10.0_vel_dirmanip_cond_contact_opened  (best_model.pth)
+  vel_manip_seq_diffusion      ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_070328_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_manip_seq/20261217_052519_pinn_pcri-L1_p5c10.0_vel_manip_seq_contact_opened  (best_model.pth)
+  vel_dirmanip_seq_diffusion   ProPPush /home/psxkf4/active_proppush_mujoco/proppush/results/diffusion/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_070711_card_T1000
+                                 weights ckpt.pth
+                                 PhyPush /home/psxkf4/active_proppush_mujoco/phypush/results/checkpoints/data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1/vel_dirmanip_seq/20261217_054036_pinn_pcri-L1_p5c10.0_vel_dirmanip_seq_contact_opened  (best_model.pth)
+==============================================================================

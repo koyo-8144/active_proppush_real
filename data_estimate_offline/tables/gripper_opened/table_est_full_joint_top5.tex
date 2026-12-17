@@ -1,0 +1,24 @@
+\begin{table*}[t]
+    \centering
+    \caption{Real-World Performance Comparison (Top-5 Est $\pm$ Est STD (Raw Error)) by Object, jointly ranked -- the Top-5 pushes chosen ONCE per cell by the mean of the two normalized errors ($\frac{1}{2}(|\Delta m|/1.77 + |\Delta\mu|/0.275)$) (gripper opened, one estimate per push)}
+    \label{tab:real_est_joint-top5-opened}
+    \vspace{2mm}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{l l c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c}
+        \toprule
+        \multirow{2}{*}{\textbf{Object}} & \multirow{2}{*}{\textbf{Surface}} & \multirow{2}{*}{\textbf{GT ($m$ / $\mu$ / $F_{\text{fric}}$)}} & \multicolumn{3}{c}{\textbf{PhyPush (vel only)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush (vel only)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ seq)}} \\
+        \cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12} \cmidrule(lr){13-15} \cmidrule(lr){16-18} \cmidrule(lr){19-21} \cmidrule(lr){22-24} \cmidrule(lr){25-27} \cmidrule(lr){28-30} \cmidrule(lr){31-33}
+        & &  & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Seen Object}} \\
+        \midrule
+        Plastic cube & Wood smooth & 0.387 / 0.3421 / 1.30 & 0.217$\pm$0.060(-0.170) & 0.356$\pm$0.083(+0.014) & 0.765$\pm$0.341(-0.533) & 0.316$\pm$0.080(-0.071) & 0.377$\pm$0.066(+0.035) & 1.181$\pm$0.403(-0.118) & 0.318$\pm$0.123(-0.069) & 0.352$\pm$0.056(+0.010) & 1.167$\pm$0.589(-0.132) & 0.347$\pm$0.114(-0.040) & 0.274$\pm$0.078(-0.068) & 0.884$\pm$0.234(-0.415) & 0.321$\pm$0.209(-0.066) & 0.315$\pm$0.055(-0.027) & 0.980$\pm$0.639(-0.319) & 0.295$\pm$0.135(-0.092) & 0.293$\pm$0.064(-0.049) & 0.773$\pm$0.254(-0.526) & 0.316$\pm$0.080(-0.071) & 0.392$\pm$0.066(+0.050) & \textbf{1.225$\pm$0.412(-0.074)} & 0.287$\pm$0.140(-0.100) & 0.332$\pm$0.048(-0.010) & 1.001$\pm$0.626(-0.298) & \textbf{0.354$\pm$0.134(-0.033)} & 0.293$\pm$0.081(-0.049) & 0.945$\pm$0.242(-0.354) & 0.341$\pm$0.223(-0.046) & \textbf{0.340$\pm$0.053(-0.002)} & 1.126$\pm$0.732(-0.173) \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Unseen Objects}} \\
+        \midrule
+        Plastic container & Wood smooth & 1.011 / 0.1580 / 1.57 & \textbf{1.210$\pm$0.286(+0.199)} & 0.241$\pm$0.063(+0.083) & \textbf{2.721$\pm$0.518(+1.154)} & 1.271$\pm$0.400(+0.260) & 0.289$\pm$0.073(+0.131) & 3.406$\pm$0.817(+1.839) & 1.587$\pm$0.264(+0.576) & 0.238$\pm$0.085(+0.080) & 3.501$\pm$0.654(+1.934) & 1.902$\pm$0.285(+0.891) & 0.179$\pm$0.017(+0.021) & 3.331$\pm$0.560(+1.764) & 1.282$\pm$0.425(+0.271) & 0.260$\pm$0.080(+0.102) & 3.048$\pm$1.100(+1.481) & 1.229$\pm$0.201(+0.218) & 0.249$\pm$0.067(+0.091) & 2.891$\pm$0.523(+1.324) & 1.238$\pm$0.394(+0.227) & 0.298$\pm$0.076(+0.140) & 3.400$\pm$0.760(+1.833) & 1.577$\pm$0.210(+0.566) & 0.239$\pm$0.081(+0.081) & 3.539$\pm$0.758(+1.972) & 1.896$\pm$0.271(+0.885) & \textbf{0.174$\pm$0.019(+0.016)} & 3.233$\pm$0.504(+1.666) & 1.313$\pm$0.430(+0.302) & 0.273$\pm$0.093(+0.115) & 3.260$\pm$1.291(+1.693) \\
+        Tin can & Wood smooth & 0.346 / 0.2724 / 0.92 & 0.527$\pm$0.272(+0.181) & \textbf{0.273$\pm$0.096(+0.001)} & 1.336$\pm$0.740(+0.411) & 0.439$\pm$0.146(+0.093) & 0.264$\pm$0.034(-0.008) & 1.154$\pm$0.451(+0.230) & \textbf{0.343$\pm$0.236(-0.003)} & 0.227$\pm$0.041(-0.045) & 0.845$\pm$0.753(-0.079) & 0.244$\pm$0.078(-0.102) & 0.326$\pm$0.073(+0.054) & 0.828$\pm$0.404(-0.097) & 0.544$\pm$0.196(+0.198) & 0.214$\pm$0.080(-0.059) & 1.090$\pm$0.524(+0.165) & 0.453$\pm$0.253(+0.107) & 0.299$\pm$0.095(+0.026) & 1.348$\pm$0.807(+0.424) & 0.319$\pm$0.083(-0.027) & 0.265$\pm$0.037(-0.007) & 0.850$\pm$0.302(-0.075) & 0.321$\pm$0.174(-0.025) & 0.259$\pm$0.048(-0.014) & \textbf{0.883$\pm$0.665(-0.042)} & 0.237$\pm$0.073(-0.109) & 0.348$\pm$0.075(+0.076) & 0.847$\pm$0.397(-0.078) & 0.587$\pm$0.200(+0.241) & 0.237$\pm$0.090(-0.036) & 1.303$\pm$0.605(+0.379) \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table*}

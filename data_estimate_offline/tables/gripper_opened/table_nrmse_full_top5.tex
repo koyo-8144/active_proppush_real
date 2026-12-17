@@ -1,0 +1,24 @@
+\begin{table*}[t]
+    \centering
+    \caption{Real-World Performance Comparison (NRMSE $\pm$ STD) by Object (Top-5 pushes; gripper opened, one estimate per push)}
+    \label{tab:real_nrmse-top5-opened}
+    \vspace{2mm}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{l l c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c}
+        \toprule
+        \multirow{2}{*}{\textbf{Object}} & \multirow{2}{*}{\textbf{Surface}} & \multirow{2}{*}{\textbf{GT ($m$ / $\mu$ / $F_{\text{fric}}$)}} & \multicolumn{3}{c}{\textbf{PhyPush (vel only)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush (vel only)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ seq)}} \\
+        \cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12} \cmidrule(lr){13-15} \cmidrule(lr){16-18} \cmidrule(lr){19-21} \cmidrule(lr){22-24} \cmidrule(lr){25-27} \cmidrule(lr){28-30} \cmidrule(lr){31-33}
+        & &  & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Seen Object}} \\
+        \midrule
+        Plastic cube & Wood smooth & 0.387 / 0.3421 / 1.30 & 0.069$\pm$0.021 & 0.272$\pm$0.138 & 0.036$\pm$0.027 & 0.060$\pm$0.006 & 0.236$\pm$0.132 & 0.035$\pm$0.022 & 0.038$\pm$0.017 & 0.199$\pm$0.058 & 0.040$\pm$0.025 & 0.055$\pm$0.041 & 0.355$\pm$0.092 & 0.032$\pm$0.019 & 0.085$\pm$0.022 & 0.210$\pm$0.075 & 0.049$\pm$0.023 & 0.045$\pm$0.030 & 0.231$\pm$0.120 & 0.025$\pm$0.012 & 0.060$\pm$0.007 & 0.268$\pm$0.129 & 0.029$\pm$0.022 & \textbf{0.027$\pm$0.024} & \textbf{0.173$\pm$0.039} & 0.039$\pm$0.027 & 0.064$\pm$0.040 & 0.322$\pm$0.091 & \textbf{0.024$\pm$0.015} & 0.074$\pm$0.025 & 0.184$\pm$0.056 & 0.057$\pm$0.033 \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Unseen Objects}} \\
+        \midrule
+        Plastic container & Wood smooth & 1.011 / 0.1580 / 1.57 & 0.089$\pm$0.036 & 0.302$\pm$0.227 & 0.116$\pm$0.015 & 0.102$\pm$0.055 & 0.476$\pm$0.263 & 0.168$\pm$0.051 & 0.141$\pm$0.020 & 0.276$\pm$0.284 & 0.143$\pm$0.043 & 0.265$\pm$0.108 & 0.045$\pm$0.009 & 0.132$\pm$0.058 & 0.172$\pm$0.125 & 0.306$\pm$0.141 & 0.076$\pm$0.027 & \textbf{0.081$\pm$0.039} & 0.344$\pm$0.222 & 0.142$\pm$0.036 & 0.108$\pm$0.044 & 0.509$\pm$0.277 & 0.153$\pm$0.067 & 0.142$\pm$0.018 & 0.302$\pm$0.286 & 0.144$\pm$0.048 & 0.272$\pm$0.106 & \textbf{0.022$\pm$0.010} & 0.134$\pm$0.048 & 0.170$\pm$0.135 & 0.389$\pm$0.140 & \textbf{0.051$\pm$0.036} \\
+        Tin can & Wood smooth & 0.346 / 0.2724 / 0.92 & 0.063$\pm$0.030 & 0.283$\pm$0.118 & 0.050$\pm$0.019 & \textbf{0.026$\pm$0.028} & \textbf{0.087$\pm$0.067} & 0.020$\pm$0.018 & 0.045$\pm$0.027 & 0.189$\pm$0.091 & 0.047$\pm$0.024 & 0.039$\pm$0.029 & 0.265$\pm$0.120 & 0.026$\pm$0.016 & 0.069$\pm$0.039 & 0.242$\pm$0.216 & 0.027$\pm$0.016 & 0.110$\pm$0.016 & 0.296$\pm$0.109 & 0.044$\pm$0.032 & 0.026$\pm$0.025 & 0.091$\pm$0.055 & \textbf{0.018$\pm$0.018} & 0.046$\pm$0.025 & 0.144$\pm$0.110 & 0.038$\pm$0.021 & 0.053$\pm$0.034 & 0.277$\pm$0.185 & 0.025$\pm$0.021 & 0.083$\pm$0.047 & 0.277$\pm$0.206 & 0.037$\pm$0.005 \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table*}

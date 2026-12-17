@@ -1,0 +1,24 @@
+\begin{table*}[t]
+    \centering
+    \caption{Real-World Performance Comparison (NRMSE $\pm$ STD) by Object, jointly ranked -- the Top-1 pushes chosen ONCE per cell by the mean of the two normalized errors ($\frac{1}{2}(|\Delta m|/1.77 + |\Delta\mu|/0.275)$) (Top-1 pushes; gripper opened, one estimate per push)}
+    \label{tab:real_nrmse_joint-top1-opened}
+    \vspace{2mm}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{l l c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c}
+        \toprule
+        \multirow{2}{*}{\textbf{Object}} & \multirow{2}{*}{\textbf{Surface}} & \multirow{2}{*}{\textbf{GT ($m$ / $\mu$ / $F_{\text{fric}}$)}} & \multicolumn{3}{c}{\textbf{PhyPush (vel only)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{PhyPush ($w_{dir}$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush (vel only)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ cond)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w$ seq)}} & \multicolumn{3}{c}{\textbf{ProPPush ($w_{dir}$ seq)}} \\
+        \cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12} \cmidrule(lr){13-15} \cmidrule(lr){16-18} \cmidrule(lr){19-21} \cmidrule(lr){22-24} \cmidrule(lr){25-27} \cmidrule(lr){28-30} \cmidrule(lr){31-33}
+        & &  & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} & \textbf{$m$} & \textbf{$\mu$} & \textbf{$F_{\text{fric}}$} \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Seen Object}} \\
+        \midrule
+        Plastic cube & Wood smooth & 0.387 / 0.3421 / 1.30 & 0.096$\pm$0.000 & 0.112$\pm$0.000 & 0.079$\pm$0.000 & 0.060$\pm$0.000 & \textbf{0.007$\pm$0.000} & 0.044$\pm$0.000 & 0.021$\pm$0.000 & 0.093$\pm$0.000 & \textbf{0.005$\pm$0.000} & 0.007$\pm$0.000 & 0.319$\pm$0.000 & 0.045$\pm$0.000 & 0.074$\pm$0.000 & 0.104$\pm$0.000 & 0.072$\pm$0.000 & 0.069$\pm$0.000 & 0.010$\pm$0.000 & 0.052$\pm$0.000 & 0.065$\pm$0.000 & 0.059$\pm$0.000 & 0.042$\pm$0.000 & 0.010$\pm$0.000 & 0.113$\pm$0.000 & 0.023$\pm$0.000 & \textbf{0.001$\pm$0.000} & 0.247$\pm$0.000 & 0.031$\pm$0.000 & 0.127$\pm$0.000 & 0.096$\pm$0.000 & 0.098$\pm$0.000 \\
+        \midrule
+        \multicolumn{33}{l}{\textbf{Unseen Objects}} \\
+        \midrule
+        Plastic container & Wood smooth & 1.011 / 0.1580 / 1.57 & 0.103$\pm$0.000 & 0.151$\pm$0.000 & 0.095$\pm$0.000 & 0.470$\pm$0.000 & 0.043$\pm$0.000 & 0.186$\pm$0.000 & 0.410$\pm$0.000 & \textbf{0.017$\pm$0.000} & 0.149$\pm$0.000 & 0.204$\pm$0.000 & 0.030$\pm$0.000 & 0.083$\pm$0.000 & 0.093$\pm$0.000 & 0.410$\pm$0.000 & 0.084$\pm$0.000 & 0.291$\pm$0.000 & 0.034$\pm$0.000 & \textbf{0.081$\pm$0.000} & 0.455$\pm$0.000 & 0.054$\pm$0.000 & 0.187$\pm$0.000 & 0.455$\pm$0.000 & 0.019$\pm$0.000 & 0.143$\pm$0.000 & 0.217$\pm$0.000 & 0.038$\pm$0.000 & 0.091$\pm$0.000 & \textbf{0.084$\pm$0.000} & 0.466$\pm$0.000 & 0.106$\pm$0.000 \\
+        Tin can & Wood smooth & 0.346 / 0.2724 / 0.92 & 0.103$\pm$0.000 & 0.114$\pm$0.000 & 0.080$\pm$0.000 & 0.008$\pm$0.000 & 0.034$\pm$0.000 & \textbf{0.001$\pm$0.000} & 0.079$\pm$0.000 & 0.101$\pm$0.000 & 0.053$\pm$0.000 & 0.102$\pm$0.000 & 0.098$\pm$0.000 & 0.065$\pm$0.000 & 0.016$\pm$0.000 & 0.120$\pm$0.000 & 0.024$\pm$0.000 & 0.119$\pm$0.000 & 0.149$\pm$0.000 & 0.097$\pm$0.000 & \textbf{0.002$\pm$0.000} & 0.009$\pm$0.000 & 0.002$\pm$0.000 & 0.033$\pm$0.000 & \textbf{0.001$\pm$0.000} & 0.019$\pm$0.000 & 0.098$\pm$0.000 & 0.025$\pm$0.000 & 0.058$\pm$0.000 & 0.033$\pm$0.000 & 0.242$\pm$0.000 & 0.042$\pm$0.000 \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table*}

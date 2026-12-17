@@ -31,6 +31,12 @@ PUSHSET_Q = PUSHSET_Q_V1
 
 PUSHSET_POSE = PUSHSET_POSE_V1
 USE_IK = 1
+# Push-set IK (collect_multi_angle_data.solve_ik_robust, 2026-12-16):
+#   "ready"    franka_ik.solve: the valid panda_py.ik / ik_full solution closest to the
+#              FIXED ready pose, the same rule as the simulation (--ik_solver=panda;
+#              datasets *_ikpanda). The posture no longer depends on the previous trial.
+#   "current"  the earlier rule: closest to the arm's current q.
+IK_REF = "ready"
 NUM_ACTION = 1
 
 # HOSTNAME = hostname_vincent
@@ -118,10 +124,10 @@ OBJ_POS = np.array([0.3, 0.0, FIXED_Z])
 # (The ESTIMATOR_VARIANTS environment variable, if set, overrides this list.)
 ESTIMATOR_VARIANTS = [
     "vel_only",
-    # "vel_manip_cond",
-    # "vel_dirmanip_cond",
-    # "vel_manip_seq",
-    # "vel_dirmanip_seq",
+    "vel_manip_cond",
+    "vel_dirmanip_cond",
+    "vel_manip_seq",
+    "vel_dirmanip_seq",
     # "vel_osim_seq",
     # "vel_eff_seq",
 ]
@@ -181,13 +187,13 @@ PUSH_V_CORR_MAX = 0.02     # m/s
 # =============================================================================
 # The training repo on this computer, and the checkpoint set of each start mode
 # (results/checkpoints/<tag>/ for PhyPush, results/diffusion/<tag>/ for ProPPush).
-PHYPUSH_REPO = os.path.expanduser(os.environ.get("PHYPUSH_REPO", "~/phypush_mujoco"))
+PHYPUSH_REPO = os.path.expanduser(os.environ.get("PHYPUSH_REPO", "~/active_proppush_mujoco"))
 MODEL_TAG = {                     # gripper closed
-    "approach": "data_cube_closed_gripper_multi_angle_mjx__noisy",
-    "contact": "data_cube_closed_gripper_multi_angle_mjx_imp10_pads_contact__noisy",
+    "approach": "data_cube_closed_gripper_multi_angle_mjx__noisy",   # old, approach only
+    "contact": "data_cube_closed_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1",
 }
 MODEL_TAG_OPENED = {              # gripper opened (trained 2026-12-10, contact only)
-    "contact": "data_cube_opened_gripper_multi_angle_mjx_imp10_pads_contact__noisy",
+    "contact": "data_cube_opened_gripper_multi_angle_warp_fr3v2_imp10_pads_contact_line_com_eqT_ikpanda_jpsysidw1",
 }
 
 
@@ -212,7 +218,7 @@ PROPPUSH_N_Z = 100               # samples per push
 # Push-by-push figure: False = one estimates_<session>.png with every estimator's line;
 # True = that figure AND one per variant (its PhyPush and ProPPush lines together) in
 # estimates_<session>_lines/<variant>.png. Env SAVE_EACH_LINE overrides.
-SAVE_EACH_LINE = False
+SAVE_EACH_LINE = True
 
 # Gripper state(s) pushed at every angle: "closed", "opened" or "both".
 # Read by collect_multi_angle_data.py and collect_estimate.py (which pushes),

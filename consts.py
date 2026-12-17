@@ -45,11 +45,11 @@ HOSTNAME = hostname_zaphod
 
 
 # cube, tincan, placon
-OBJ = "tincan"
-M_GT = 0.346
+OBJ = "placon"
+M_GT = 1.011
 # M_GT = 0.0
 # rubber, woodsmooth, woodrough
-SURFACE = "woodsmooth"
+SURFACE = "woodrough"
 
 USE_MANUAL_ACTIONS = True
 

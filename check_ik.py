@@ -13,7 +13,6 @@ Run from ~/fr3_ws:
    ("ready") and the earlier one ("current", from where the arm is now).
 """
 import numpy as np
-
 import panda_py
 
 from . import franka_ik

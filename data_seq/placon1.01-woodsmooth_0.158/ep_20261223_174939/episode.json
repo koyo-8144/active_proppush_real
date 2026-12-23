@@ -1,0 +1,122 @@
+{
+ "format": 1,
+ "episode": "ep_20261223_174939",
+ "started": "2026-12-23T17:49:39",
+ "n_pushes": 3,
+ "gripper": "closed",
+ "end": "robot_stopped",
+ "terminal": false,
+ "events": [
+  {
+   "push": 3,
+   "event": "robot_stopped",
+   "text": "no clear way up from here (camera would be 6 mm from the table (at least 10 mm needed)); the arm stays where it is",
+   "recorded": true
+  }
+ ],
+ "session": "20261223_174917",
+ "object": "placon",
+ "size": [
+  0.12,
+  0.12,
+  0.24
+ ],
+ "open_top": null,
+ "mass": 1.01,
+ "mu": 0.158,
+ "surface": "woodsmooth",
+ "notes": "",
+ "seed": 2808623918,
+ "policy": "sim",
+ "n_max": 10,
+ "area": [
+  0.35,
+  0.725,
+  -0.35,
+  0.35
+ ],
+ "fixed_z": 0.095,
+ "push_speed": 0.08,
+ "push_time": 1.0,
+ "lateral_range": [
+  -0.01,
+  0.01
+ ],
+ "creep_speed": 0.02,
+ "overtravel": 0.005,
+ "rest_s": 1.0,
+ "retreat": [
+  0.05,
+  0.05
+ ],
+ "dt": 0.01,
+ "window_offset": 1,
+ "window_steps": 60,
+ "stiffness": [
+  600.0,
+  600.0,
+  600.0,
+  600.0,
+  250.0,
+  240.0,
+  120.0
+ ],
+ "damping": [
+  50.0,
+  50.0,
+  50.0,
+  50.0,
+  20.83,
+  20.0,
+  10.0
+ ],
+ "camera_extra": 0.015,
+ "clear_table": 0.01,
+ "clear_object": 0.02,
+ "T_cam2ee": [
+  [
+   -0.013712355535849152,
+   0.9998818875540322,
+   -0.00694134331698888,
+   0.0553179753018016
+  ],
+  [
+   -0.9998396822685768,
+   -0.01379105627703714,
+   -0.011420005596984893,
+   0.033628437087201465
+  ],
+  [
+   -0.011514385208513694,
+   0.006783635319608027,
+   0.9999106966250142,
+   -0.0732649659405601
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "calibration": "T_cam2ee_20260921_150416.json",
+ "code": "d155e01-dirty",
+ "K": [
+  [
+   910.259521484375,
+   0.0,
+   647.9308471679688
+  ],
+  [
+   0.0,
+   910.1027221679688,
+   366.3194274902344
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "depth_scale": 0.0010000000474974513
+}

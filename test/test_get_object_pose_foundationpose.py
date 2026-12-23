@@ -9,6 +9,7 @@ converts it to the robot base frame with the calibration of test_get_aruco_pose.
     python test_get_object_pose_foundationpose.py --cube 0.15            # edge [m]
     python test_get_object_pose_foundationpose.py --box 0.20 0.10 0.15   # edges x y z [m]
     python test_get_object_pose_foundationpose.py --cylinder 0.15 0.15   # diameter, height [m]
+    ... --open_top 0.015 0.010      --cube / --box without a lid: wall and floor thickness [m]
     python test_get_object_pose_foundationpose.py --mesh obj.obj --mesh-scale 0.001
     ... --move        first go home, close the gripper, go to the capture pose (as the ArUco test)
     ... --url http://127.0.0.1:8010        through an SSH tunnel (README.md)
@@ -107,6 +108,33 @@ def box_mesh(size):
                 p[ax], p[a], p[b] = sign, ca, cb
                 v.append(p * np.asarray(size) / 2)
             f += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+    return v, f
+
+
+def open_box_mesh(size, wall, floor):
+    """A box without a lid: outer sides and bottom, inner sides and floor, rim. Its bounding box is
+    centred at the origin, so the pose is that of the closed box of the same outer size."""
+    x, y, z = np.asarray(size, float) / 2
+    a, b, c = x - wall, y - wall, -z + floor
+
+    def ring(p, q, h):
+        return [(-p, -q, h), (p, -q, h), (p, q, h), (-p, q, h)]
+
+    v, f = [], []
+
+    def quad(*p):
+        n = len(v)
+        v.extend(p)
+        f.extend([(n, n + 1, n + 2), (n, n + 2, n + 3)])
+
+    ob, ot, ib, it = ring(x, y, -z), ring(x, y, z), ring(a, b, c), ring(a, b, z)
+    for i in range(4):
+        j = (i + 1) % 4
+        quad(ob[i], ob[j], ot[j], ot[i])                    # outer side
+        quad(ib[j], ib[i], it[i], it[j])                    # inner side, seen from inside
+        quad(ot[i], ot[j], it[j], it[i])                    # rim
+    quad(ob[3], ob[2], ob[1], ob[0])                        # bottom, seen from below
+    quad(*ib)                                               # floor, seen from above
     return v, f
 
 
@@ -227,6 +255,9 @@ class ObjectPose:
             else:
                 size = np.array(a.box or [a.cube] * 3)
                 self.sym, self.shape = box_symmetries(size), box_mesh(size)
+                if a.open_top:               # it looks the same only after turns about z
+                    self.sym = self.sym[self.sym[:, 2, 2] > 0.5]
+                    self.shape = open_box_mesh(size, *a.open_top)
         self.info = self.last = None
         self.table = float("nan")
 
@@ -451,7 +482,8 @@ class ObjectPose:
                        last_T_obj2base=res["T_obj2base"].tolist(), last_T_obj2cam=res["T_obj2cam"].tolist(),
                        last_T_cam2base=res["T_cam2base"].tolist(), K=self.cam.K.tolist(),
                        depth_scale=self.cam.depth_scale, calibration=aruco.LOADED_T_CAM2EE,
-                       object=dict(cube=self.a.cube, box=self.a.box, cylinder=self.a.cylinder, mesh=self.a.mesh)),
+                       object=dict(cube=self.a.cube, box=self.a.box, cylinder=self.a.cylinder, mesh=self.a.mesh,
+                                   open_top=self.a.open_top)),
                   open(os.path.join(out, "pose.json"), "w"), indent=1)
         print(f"Saved in {out}")
 
@@ -501,6 +533,8 @@ def make_parser(doc):
     g.add_argument("--box", type=float, nargs=3, metavar=("X", "Y", "Z"))
     g.add_argument("--cylinder", type=float, nargs=2, metavar=("DIAMETER", "HEIGHT"))
     g.add_argument("--mesh", help="OBJ, PLY, STL or GLB file")
+    ap.add_argument("--open_top", type=float, nargs=2, metavar=("WALL", "FLOOR"),
+                    help="--cube / --box is a hollow box without a lid: thickness of walls and floor, m")
     ap.add_argument("--mesh-scale", type=float, default=1.0, help="0.001 for a mesh in millimetres")
     ap.add_argument("--url", default=os.environ.get("FP_URL", "http://10.249.69.36:8010"))
     ap.add_argument("--min-height", type=float, default=0.01, help="m above the table for the mask")
@@ -512,6 +546,12 @@ def make_parser(doc):
 def connect_server(a):
     if a.mesh is None and max(a.box or a.cylinder or [a.cube]) > 1.0:
         raise SystemExit("sizes are in metres (15 cm = 0.15)")
+    if a.open_top:
+        size = a.box or ([a.cube] * 3 if a.cube else None)
+        if size is None:
+            raise SystemExit("--open_top needs --cube or --box")
+        if min(a.open_top) <= 0 or 2 * a.open_top[0] >= min(size[:2]) or a.open_top[1] >= size[2]:
+            raise SystemExit("--open_top: the walls or the floor are too thick for this size")
     client = FoundationPoseClient(a.url, os.environ.get("FP_API_KEY"), timeout=60, jpeg_quality=a.jpeg or None)
     try:
         print(f"Server {a.url}: {client.health()}")         # before anything moves
